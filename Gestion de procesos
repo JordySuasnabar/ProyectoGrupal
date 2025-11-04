@@ -1,0 +1,227 @@
+#include <iostream>
+#include <string>
+#include <queue>
+#include <stack>
+using namespace std;
+
+// =====================================================
+// ESTRUCTURA DE PROCESO (NODO)
+// =====================================================
+struct Proceso {
+    int id;             // ID auto-generado (1 - 10)
+    string nombre;
+    int prioridad;      // 1 - 10 (10 = mayor prioridad)
+    Proceso* sig;
+};
+
+// Lista enlazada
+Proceso* cabeza = NULL;
+
+// Contador de ID generados automaticamente
+int contadorID = 1;
+
+// =====================================================
+// GESTOR DE PROCESOS (LISTA ENLAZADA)
+// =====================================================
+void insertarProceso() {
+    if (contadorID > 10) {
+        cout << "\nYa se registraron los 10 procesos maximos del dia.\n";
+        return;
+    }
+
+    Proceso* nuevo = new Proceso();
+    nuevo->id = contadorID;
+
+    cout << "\nInsertar nuevo proceso\n";
+    cout << "Nombre: ";
+    cin.ignore();
+    getline(cin, nuevo->nombre);
+
+    do {
+        cout << "Prioridad (1-10): ";
+        cin >> nuevo->prioridad;
+    } while (nuevo->prioridad < 1 || nuevo->prioridad > 10);
+
+    nuevo->sig = NULL;
+
+    if (cabeza == NULL)
+        cabeza = nuevo;
+    else {
+        Proceso* aux = cabeza;
+        while (aux->sig != NULL)
+            aux = aux->sig;
+        aux->sig = nuevo;
+    }
+
+    cout << "Proceso registrado con ID: " << nuevo->id << endl;
+    contadorID++;
+}
+
+void mostrarProcesos() {
+    if (cabeza == NULL) {
+        cout << "\nNo hay procesos registrados.\n";
+        return;
+    }
+
+    cout << "\nLista de procesos:\n";
+    Proceso* aux = cabeza;
+    while (aux != NULL) {
+        cout << "ID: " << aux->id
+             << " | Nombre: " << aux->nombre
+             << " | Prioridad: " << aux->prioridad << endl;
+        aux = aux->sig;
+    }
+}
+
+void buscarProceso() {
+    if (cabeza == NULL) {
+        cout << "\nNo hay procesos registrados.\n";
+        return;
+    }
+
+    cout << "\nIDs registrados hoy:\n";
+    Proceso* temp = cabeza;
+    while (temp != NULL) {
+        cout << "- " << temp->id << endl;
+        temp = temp->sig;
+    }
+
+    int id;
+    cout << "\nIngrese el ID a buscar: ";
+    cin >> id;
+
+    Proceso* aux = cabeza;
+    while (aux != NULL) {
+        if (aux->id == id) {
+            cout << "\nProceso encontrado:\n";
+            cout << "ID: " << aux->id
+                 << " | Nombre: " << aux->nombre
+                 << " | Prioridad: " << aux->prioridad << endl;
+            return;
+        }
+        aux = aux->sig;
+    }
+    cout << "No se encontro un proceso con ese ID.\n";
+}
+
+// =====================================================
+// PLANIFICADOR DE CPU (COLA DE PRIORIDAD)
+// =====================================================
+struct CompararPrioridad {
+    bool operator()(Proceso* a, Proceso* b) {
+        return a->prioridad < b->prioridad; // Mayor prioridad primero
+    }
+};
+
+priority_queue<Proceso*, vector<Proceso*>, CompararPrioridad> colaCPU;
+
+void encolarCPU() {
+    mostrarProcesos();
+
+    int id;
+    cout << "\nIngrese el ID del proceso a encolar: ";
+    cin >> id;
+
+    Proceso* aux = cabeza;
+    while (aux != NULL) {
+        if (aux->id == id) {
+            colaCPU.push(aux);
+            cout << "Proceso encolado en CPU.\n";
+            return;
+        }
+        aux = aux->sig;
+    }
+
+    cout << "No existe ese proceso.\n";
+}
+
+void ejecutarCPU() {
+    if (colaCPU.empty()) {
+        cout << "\nNo hay procesos en la cola.\n";
+        return;
+    }
+
+    Proceso* p = colaCPU.top();
+    colaCPU.pop();
+    cout << "\nEjecutando proceso: " << p->nombre
+         << " (Prioridad: " << p->prioridad << ")\n";
+}
+
+// =====================================================
+// GESTOR DE MEMORIA (PILA LIFO)
+// =====================================================
+stack<string> memoria;
+
+void asignarMemoria() {
+    string bloque;
+    cout << "\nNombre del bloque a asignar: ";
+    cin >> bloque;
+    memoria.push(bloque);
+    cout << "Bloque asignado.\n";
+}
+
+void liberarMemoria() {
+    if (memoria.empty()) {
+        cout << "\nNo hay bloques asignados.\n";
+        return;
+    }
+    cout << "Liberando bloque: " << memoria.top() << endl;
+    memoria.pop();
+}
+
+// =====================================================
+// MENU PRINCIPAL
+// =====================================================
+int main() {
+    int opcion, sub;
+
+    do {
+        cout << "\nMENU PRINCIPAL\n";
+        cout << "1. Gestor de Procesos\n";
+        cout << "2. Planificador de CPU\n";
+        cout << "3. Gestor de Memoria\n";
+        cout << "0. Salir\n";
+        cout << "Opcion: ";
+        cin >> opcion;
+
+        switch (opcion) {
+        case 1:
+            do {
+                cout << "\nGestor de Procesos\n";
+                cout << "1. Insertar proceso\n2. Buscar proceso\n3. Mostrar procesos\n0. Volver\n";
+                cout << "Opcion: "; cin >> sub;
+
+                if (sub == 1) insertarProceso();
+                else if (sub == 2) buscarProceso();
+                else if (sub == 3) mostrarProcesos();
+            } while (sub != 0);
+            break;
+
+        case 2:
+            do {
+                cout << "\nPlanificador CPU\n";
+                cout << "1. Encolar proceso\n2. Ejecutar proceso\n0. Volver\n";
+                cout << "Opcion: "; cin >> sub;
+
+                if (sub == 1) encolarCPU();
+                else if (sub == 2) ejecutarCPU();
+            } while (sub != 0);
+            break;
+
+        case 3:
+            do {
+                cout << "\nGestor de Memoria\n";
+                cout << "1. Asignar bloque (push)\n2. Liberar bloque (pop)\n0. Volver\n";
+                cout << "Opcion: "; cin >> sub;
+
+                if (sub == 1) asignarMemoria();
+                else if (sub == 2) liberarMemoria();
+            } while (sub != 0);
+            break;
+        }
+
+    } while (opcion != 0);
+
+    return 0;
+}
+
